@@ -1,0 +1,49 @@
+$kind: http-request
+name: Get products
+method: GET
+url: '{{base_url}}/api/products'
+order: 1000
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      const timestamp = Math.floor(Date.now() / 1000).toString();
+      const method = pm.request.method.toUpperCase();
+      const path = '/' + pm.request.url.path.join('/');
+      const query = pm.request.url.query
+        .filter((item) => !item.disabled)
+        .map((item) => item.key + '=' + (item.value || ''))
+        .join('&');
+      const pathAndQuery = query ? path + '?' + query : path;
+      const payload = method + '\n' + pathAndQuery + '\n' + timestamp;
+      const encoder = new TextEncoder();
+      const key = await crypto.subtle.importKey(
+        'raw',
+        encoder.encode(pm.variables.get('secret_key')),
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['sign']
+      );
+      const signatureBuffer = await crypto.subtle.sign('HMAC', key, encoder.encode(payload));
+      const signature = Array.from(new Uint8Array(signatureBuffer))
+        .map((byte) => byte.toString(16).padStart(2, '0'))
+        .join('');
+
+      pm.request.headers.upsert({ key: 'X-App-Key', value: pm.variables.get('app_key') });
+      pm.request.headers.upsert({ key: 'X-Timestamp', value: timestamp });
+      pm.request.headers.upsert({ key: 'X-Signature', value: signature });
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+
+      pm.test('status is 200', function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test('returns name and price only', function () {
+        const products = pm.response.json();
+        pm.expect(products).to.be.an('array');
+        products.forEach(function (product) {
+          pm.expect(product).to.have.keys('name', 'price');
+        });
+      });

@@ -1,0 +1,13 @@
+$kind: http-request
+name: Get products without signature
+method: GET
+url: '{{base_url}}/api/products'
+order: 2000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+
+      pm.test('status is 401', function () {
+        pm.response.to.have.status(401);
+      });

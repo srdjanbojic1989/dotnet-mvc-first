@@ -1,0 +1,97 @@
+{
+  "info": {
+    "name": "DotnetMvcFirst API",
+    "description": "Import this file in Postman. Get products signs the request before send.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:5132" },
+    { "key": "app_key", "value": "mvc-first-app" },
+    { "key": "secret_key", "value": "13bf602f1c5c4c1e053e4f64a13aedc4ef15725e6ed6f8b72ba233bdfbad65b6" }
+  ],
+  "item": [
+    {
+      "name": "Get products",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const timestamp = Math.floor(Date.now() / 1000).toString();",
+              "const method = pm.request.method.toUpperCase();",
+              "const path = '/' + pm.request.url.path.join('/');",
+              "const query = pm.request.url.query",
+              "  .filter((item) => !item.disabled)",
+              "  .map((item) => item.key + '=' + (item.value || ''))",
+              "  .join('&');",
+              "const pathAndQuery = query ? path + '?' + query : path;",
+              "const payload = method + '\\n' + pathAndQuery + '\\n' + timestamp;",
+              "const encoder = new TextEncoder();",
+              "const key = await crypto.subtle.importKey(",
+              "  'raw',",
+              "  encoder.encode(pm.variables.get('secret_key')),",
+              "  { name: 'HMAC', hash: 'SHA-256' },",
+              "  false,",
+              "  ['sign']",
+              ");",
+              "const signatureBuffer = await crypto.subtle.sign('HMAC', key, encoder.encode(payload));",
+              "const signature = Array.from(new Uint8Array(signatureBuffer))",
+              "  .map((byte) => byte.toString(16).padStart(2, '0'))",
+              "  .join('');",
+              "",
+              "pm.request.headers.upsert({ key: 'X-App-Key', value: pm.variables.get('app_key') });",
+              "pm.request.headers.upsert({ key: 'X-Timestamp', value: timestamp });",
+              "pm.request.headers.upsert({ key: 'X-Signature', value: signature });"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('returns name and price only', function () {",
+              "  const products = pm.response.json();",
+              "  pm.expect(products).to.be.an('array');",
+              "  products.forEach(function (product) {",
+              "    pm.expect(product).to.have.keys('name', 'price');",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/products"
+      }
+    },
+    {
+      "name": "Get products without signature",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 401', function () {",
+              "  pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/products"
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+name: Local
+values:
+  - key: base_url
+    value: 'http://localhost:5132'
+    enabled: true
+    type: default
+    description: Local MVC app
+  - key: app_key
+    value: mvc-first-app
+    enabled: true
+    type: default
+    description: X-App-Key
+  - key: secret_key
+    value: 13bf602f1c5c4c1e053e4f64a13aedc4ef15725e6ed6f8b72ba233bdfbad65b6
+    enabled: true
+    type: secret
+    description: HMAC secret. Not sent in the request.
