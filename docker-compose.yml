@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: dotnet-mvc-first-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: dotnet_mvc_first
+      POSTGRES_USER: dotnetmvc
+      POSTGRES_PASSWORD: MvcFirst_Pg_2026
+    ports:
+      - "5432:5432"
+    volumes:
+      - dotnet_mvc_first_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dotnetmvc -d dotnet_mvc_first"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  dotnet_mvc_first_pgdata:

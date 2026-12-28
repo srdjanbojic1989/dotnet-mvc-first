@@ -1,0 +1,39 @@
+@model ProductIndexViewModel
+@{
+    ViewData["Title"] = "Products";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="mb-0">Products</h1>
+    @if (Model.CanCreate)
+    {
+        <a class="btn btn-primary" asp-action="Create">Add product</a>
+    }
+</div>
+
+@if (Model.Products.Count == 0)
+{
+    <p>No products yet. Add the first one to confirm the database write.</p>
+}
+else
+{
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Price</th>
+                <th>Created (UTC)</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var product in Model.Products)
+        {
+            <tr>
+                <td>@product.Name</td>
+                <td>@product.Price.ToString("0.00")</td>
+                <td>@product.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
